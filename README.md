@@ -1,7 +1,9 @@
 # RustFlower
 
-**Find strings and method references across JARs in milliseconds.** Trace inheritance and call chains from your terminal or an AI agent over MCP.
+**Decompile JARs, find strings and look up method references in milliseconds.** Trace inheritance and call chains across JARs from your terminal or an AI agent over MCP.
 
+> With 24 workers, [full JAR decompilation](#single-jar-decompilation) took **389 ms** for Jackson Databind (624 class entries) and **456 ms** for Guava (1,968 class entries). Both medians include startup and writing Java files to disk.
+>
 > Across [241 indexed JARs](#search-across-241-jars), median times for repeated MCP queries were **0.90 ms** for substring search, **0.38 ms** for method references and **1.94 ms** for subtype lookup.
 
 [![Latest release](https://img.shields.io/github/v/release/BeichenDream/RustFlower)](https://github.com/BeichenDream/RustFlower/releases/latest)
@@ -306,7 +308,9 @@ Loading and indexing took **100.5 ms** for the six public JARs and **721.0 ms** 
 
 ### Single-JAR decompilation
 
-**Each process received exactly one JAR.** Across six inputs, a pre-release build of RustFlower ran **2.99–3.60× faster with one worker** and **6.61–13.22× faster with 24 workers** than Java Vineflower 1.12.0. Each figure is a median of three fresh processes on Windows 11 with a Core Ultra 9 275HX. Timing includes startup and writing files.
+With 24 workers, **five of six JARs had a median decompilation time under one second**. Times ranged from **389 ms** for Jackson Databind to **1,159 ms** for Commons Math.
+
+Across the six inputs, a pre-release build of RustFlower ran **2.99–3.60× faster with one worker** and **6.61–13.22× faster with 24 workers** than Java Vineflower 1.12.0. Each figure is the median of three fresh processes on Windows 11 with a Core Ultra 9 275HX. Each process decompiled one JAR. Timing includes startup and writing files.
 
 ![Wall time and peak working set for each of six JARs with 24 workers](docs/benchmarks/single-jar.svg)
 
@@ -319,12 +323,12 @@ Speedup is median Vineflower time divided by median RustFlower time. Peak memory
 
 | Input | RustFlower | Vineflower | Speedup | RustFlower peak | Vineflower peak |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Commons Math 3.2 | 1.159 s | 7.659 s | **6.61×** | 160.4 MiB | 8,468.2 MiB |
-| Guava 28.2-jre | 0.456 s | 4.400 s | **9.66×** | 116.8 MiB | 3,156.5 MiB |
-| Jackson Databind 2.9.8 | 0.389 s | 3.522 s | **9.05×** | 86.5 MiB | 2,655.9 MiB |
-| JD-GUI 1.6.6 | 0.776 s | 10.258 s | **13.22×** | 148.5 MiB | 5,977.7 MiB |
-| Log4j Core 2.17.0 | 0.403 s | 3.880 s | **9.62×** | 84.9 MiB | 2,716.6 MiB |
-| Lucene Core 7.7.0 | 0.873 s | 7.675 s | **8.79×** | 117.5 MiB | 6,096.4 MiB |
+| Commons Math 3.2 | 1,159 ms | 7,659 ms | **6.61×** | 160.4 MiB | 8,468.2 MiB |
+| Guava 28.2-jre | 456 ms | 4,400 ms | **9.66×** | 116.8 MiB | 3,156.5 MiB |
+| Jackson Databind 2.9.8 | 389 ms | 3,522 ms | **9.05×** | 86.5 MiB | 2,655.9 MiB |
+| JD-GUI 1.6.6 | 776 ms | 10,258 ms | **13.22×** | 148.5 MiB | 5,977.7 MiB |
+| Log4j Core 2.17.0 | 403 ms | 3,880 ms | **9.62×** | 84.9 MiB | 2,716.6 MiB |
+| Lucene Core 7.7.0 | 873 ms | 7,675 ms | **8.79×** | 117.5 MiB | 6,096.4 MiB |
 
 **One decompiler worker**
 
