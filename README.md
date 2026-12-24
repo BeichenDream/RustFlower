@@ -1,6 +1,8 @@
 # RustFlower
 
-**Fast string search and method reference lookup across JARs.** Trace inheritance and call chains from your terminal or an AI agent over MCP.
+**Find strings and method references across JARs in milliseconds.** Trace inheritance and call chains from your terminal or an AI agent over MCP.
+
+> Across [241 indexed JARs](#search-across-241-jars), median times for repeated MCP queries were **0.90 ms** for substring search, **0.38 ms** for method references and **1.94 ms** for subtype lookup.
 
 [![Latest release](https://img.shields.io/github/v/release/BeichenDream/RustFlower)](https://github.com/BeichenDream/RustFlower/releases/latest)
 [![Written in Rust](https://img.shields.io/badge/language-Rust-ce5928)](Cargo.toml)
@@ -16,15 +18,15 @@ The same executable includes a Rust port of [Vineflower](https://github.com/Vine
 
 ## Search across 241 JARs
 
-In a [local benchmark](docs/benchmarks/README.md#index-and-search), RustFlower indexed **77,079 class entries in 721 ms** using 24 workers. The following times include the round trip over MCP stdio.
+In a [local benchmark](docs/benchmarks/README.md#index-and-search), RustFlower indexed **77,079 class entries in 721 ms** using 24 workers. Query timings start after indexing and include the round trip over MCP stdio.
 
-| Indexed query | Total matches | First call | Repeated call |
+| Indexed query | Total matches | First query | Repeated query |
 | --- | ---: | ---: | ---: |
 | [String constants](#fast-string-search) containing `java.lang` | 347 | 4.25 ms | **0.90 ms** |
 | [Method references](#exact-and-polymorphic-method-references) to `java.lang.String.length()` | 6,624 | 1.95 ms | **0.38 ms** |
 | [Subtypes](#follow-an-inheritance-chain) of `java.lang.Object` | 60,310 | 25.27 ms | **1.94 ms** |
 
-Each request counted all matches and returned up to ten rows. These medians come from three runs of a pre-release build on Windows 11. The first subtype query can initialize the hierarchy. [Compare both datasets and memory use](#benchmarks).
+Each request counted all matches and returned up to ten rows. We measured the first query and 100 repeats in each of three runs on Windows 11 using a pre-release build. The table shows medians. The first subtype query can initialize the hierarchy. [Compare both datasets and memory use](#benchmarks).
 
 ## AI agents with MCP
 
