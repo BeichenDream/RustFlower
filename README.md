@@ -1,37 +1,244 @@
-<h1 align="center">RustFlower</h1>
+# RustFlower
 
-<p align="center">
-  <strong>A Java decompiler and JVM bytecode search engine for developers and AI agents.</strong><br>
-  Find the method behind a URL, follow calls across JARs, and check the generated source against the bytecode.
-</p>
+**Fast string search and method reference lookup across JARs.** Trace inheritance and call chains from your terminal or an AI agent over MCP.
 
-<p align="center">
-  <a href="https://github.com/BeichenDream/RustFlower/releases/latest"><img src="https://img.shields.io/github/v/release/BeichenDream/RustFlower" alt="Latest release"></a>
-  <a href="Cargo.toml"><img src="https://img.shields.io/badge/language-Rust-ce5928" alt="Written in Rust"></a>
-  <a href="#agents"><img src="https://img.shields.io/badge/MCP-stdio%20%7C%20HTTP-176857" alt="MCP over stdio and HTTP"></a>
-  <a href="#installation"><img src="https://img.shields.io/badge/runtime-no%20JDK%20required-335e91" alt="No JDK required"></a>
-  <a href="#license"><img src="https://img.shields.io/badge/license-Apache--2.0-59636e" alt="Apache 2.0"></a>
-</p>
+[![Latest release](https://img.shields.io/github/v/release/BeichenDream/RustFlower)](https://github.com/BeichenDream/RustFlower/releases/latest)
+[![Written in Rust](https://img.shields.io/badge/language-Rust-ce5928)](Cargo.toml)
+[![MCP over stdio and HTTP](https://img.shields.io/badge/MCP-stdio%20%7C%20HTTP-176857)](#ai-agents-with-mcp)
+[![No JDK required](https://img.shields.io/badge/runtime-no%20JDK%20required-335e91)](#installation)
+[![Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-59636e)](#license)
 
-<p align="center">
-  <a href="#downloads">Downloads</a> ·
-  <a href="#installation">Install</a> ·
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#benchmarks">Benchmarks</a> ·
-  <a href="#agents">Agents</a> ·
-  <a href="#terminal">Terminal</a> ·
-  <a href="#web-route-extraction">Web routes</a> ·
-  <a href="#workspaces">Workspaces</a>
-</p>
+[Download](#downloads) · [AI agents with MCP](#ai-agents-with-mcp) · [CLI walkthrough](#quick-start) · [MCP tool examples](#mcp-tool-examples) · [Benchmarks](#benchmarks) · [Web routes](#web-route-extraction) · [Workspaces](#workspaces)
 
----
+Load a directory of JARs, a Spring Boot application or a WAR once per workspace session. RustFlower searches a deduplicated string pool for text and uses a bytecode index to look up call sites. Searches skip decompilation. Open the Java source for just the method you need or inspect the instruction at the reported bytecode offset.
 
-RustFlower is a Rust port of [Vineflower](https://github.com/Vineflower/vineflower). One executable provides a decompiler, an interactive shell and an MCP server. It includes the [Java class metadata](resources/runtime.vfr.NOTICE.md) needed for decompilation, so you can run it without installing a JVM.
+The same executable includes a Rust port of [Vineflower](https://github.com/Vineflower/vineflower), an interactive shell and a [Model Context Protocol (MCP) server](#ai-agents-with-mcp). It bundles the [Java class metadata](resources/runtime.vfr.NOTICE.md) needed for decompilation. No JDK or JVM is required. You can also [match a URL to its handlers](#web-route-extraction) or [export Java source](#export-source).
 
-- **Export a project.** Decompile a class, a JAR, a Spring Boot application or a WAR. Export a whole directory of JARs with a separate output tree for each archive.
-- **Search before decompiling.** Index classes, strings, instructions and type relationships once per session. Open source for just the classes or methods you need.
-- **Follow interface calls.** Compare exact bytecode references with possible targets through inheritance. Trace callers back to an entry point or find paths between two methods.
-- **Extract web routes offline.** Match a request path to filters, a servlet, MVC interceptors and a controller. Inspect the registration site and distinguish conditional mappings from known ones.
+## Search across 241 JARs
+
+In a [local benchmark](docs/benchmarks/README.md#index-and-search), RustFlower indexed **77,079 class entries in 721 ms** using 24 workers. The following times include the round trip over MCP stdio.
+
+| Indexed query | Total matches | First call | Repeated call |
+| --- | ---: | ---: | ---: |
+| [String constants](#fast-string-search) containing `java.lang` | 347 | 4.25 ms | **0.90 ms** |
+| [Method references](#exact-and-polymorphic-method-references) to `java.lang.String.length()` | 6,624 | 1.95 ms | **0.38 ms** |
+| [Subtypes](#follow-an-inheritance-chain) of `java.lang.Object` | 60,310 | 25.27 ms | **1.94 ms** |
+
+Each request counted all matches and returned up to ten rows. These medians come from three runs of a pre-release build on Windows 11. The first subtype query can initialize the hierarchy. [Compare both datasets and memory use](#benchmarks).
+
+## AI agents with MCP
+
+[Download RustFlower](#downloads), put it on your `PATH` and choose one client. For stdio, the client starts the server for you.
+
+```sh
+# Codex
+codex mcp add rustflower -- rustflower --mcp
+
+# Claude Code
+claude mcp add --transport stdio rustflower -- rustflower --mcp
+```
+
+### Try a search with your agent
+
+From a checkout of this repository, try this prompt with the [sample JAR](tests/data/search/dispatch.jar).
+
+> Use RustFlower MCP to create a workspace called `labels` and load `tests/data/search/dispatch.jar`. Find strings containing `bas` and show which method loads the matching string. Which class inherits that method without overriding it? Compare exact callers with callers through interfaces. Trace a path from `dispatch.Calls.entry` to the implementation and show the bytecode that supports the last hop.
+
+The string `"base"` leads to `Base.label()`. The agent should report **one exact call site and four possible call sites in total**. The [CLI walkthrough](#quick-start) reproduces each step. The [MCP tool examples](#mcp-tool-examples) show the corresponding JSON arguments.
+
+For your own application, give the agent an absolute path on the server and a string you recognize.
+
+> Open a workspace for my service and index all JARs under `/path/to/service`. Find strings containing `Order not found`. For each full string, locate the instructions that load it. Follow callers back up to three hops, including interface calls. Show the JAR, class, method and bytecode offset for each hop. Mark any hop that depends on the runtime type.
+
+<details>
+<summary>Other MCP clients, JSON configuration and Streamable HTTP</summary>
+
+For clients that use `mcpServers`, add the following configuration. Use the full executable path if the client cannot find `rustflower`. See the [Codex](https://developers.openai.com/codex/mcp/) and [Claude Code](https://code.claude.com/docs/en/mcp) setup guides for client-specific options.
+
+```json
+{
+  "mcpServers": {
+    "rustflower": {
+      "command": "rustflower",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+To start a Streamable HTTP server, run the following command.
+
+```sh
+rustflower --mcp http --host 127.0.0.1 --port 8765
+```
+
+Connect your client to `http://127.0.0.1:8765/mcp`. If you already configured stdio, use a different name for the HTTP connection.
+
+```sh
+# Codex
+codex mcp add rustflower-http --url http://127.0.0.1:8765/mcp
+
+# Claude Code
+claude mcp add --transport http rustflower-http http://127.0.0.1:8765/mcp
+```
+
+Clients of the same server share the active workspace. Switching workspaces affects all of them. Both transports accept `--workspace NAME` at startup.
+
+</details>
+
+## Quick start
+
+Start the interactive shell from the repository root. The [sample](tests/data/search/DispatchFixture.java) assumes a fresh workspace named `demo`.
+
+```sh
+rustflower cli --workspace demo
+```
+
+At the `RustFlower [demo]>` prompt, load the sample once. You can replace the path with a directory to index many JARs recursively.
+
+```text
+add tests/data/search/dispatch.jar
+```
+
+### Fast string search
+
+```text
+strings bas
+string-refs base
+method-source dispatch.Base.label()
+```
+
+`strings` searches for a case-sensitive substring. Here it finds `"base"` at constant pool entry `#7` in `dispatch/Base.class`. Pass the **complete value** to `string-refs`. The result points to the instruction that loads `"base"` at offset `0` in `Base.label()`. Only `method-source` requests Java source.
+
+### Exact and polymorphic method references
+
+```text
+method-refs dispatch.Base.label()
+dispatch-refs dispatch.Base.label()
+```
+
+| Command | What it matches | Callers in the sample |
+| --- | --- | --- |
+| `method-refs` | Instructions that name the requested method directly | `viaBase` |
+| `dispatch-refs` | Direct matches plus calls that can reach the implementation through inheritance or interfaces | `viaBase`, `viaContract`, `viaNarrow`, `viaInherited` |
+
+An exact search can return zero hits when callers use an interface. Load the relevant dependencies and use `dispatch-refs` to check those calls. The shell marks inferred matches with `[dispatch]` and preserves the method named in the bytecode.
+
+Use `java.lang.String.length` to search by name across overloads, `java.lang.String.length()` for the no-argument form or `java/lang/String.length()I` for the full JVM descriptor.
+
+### Follow an inheritance chain
+
+```text
+subtypes dispatch.Contract --direct --include-interfaces
+subtypes dispatch.Contract --include-interfaces
+class-info dispatch.Inherited
+class-info dispatch.Base
+class-info dispatch.Narrow
+```
+
+The first query finds the direct subinterface `Narrow`. The second includes indirect descendants. To walk back up, follow the superclass and interfaces shown by `class-info` at each step.
+
+```text
+Contract (interface)
+└── Narrow (subinterface)
+    └── Base (implements Narrow, declares label())
+        └── Inherited (inherits label())
+            └── Override (overrides label())
+```
+
+Run `subtypes dispatch.Contract` to list just the implementing classes. In this sample, `Inherited` has no `label()` declaration of its own. Inspect `Base` for the method body.
+
+### Trace a call chain
+
+```text
+chain dispatch.Base.label --polymorphic --max-depth 2
+chain dispatch.Calls.entry dispatch.Base.label --polymorphic
+method-bytecode dispatch.Calls.viaNarrow
+```
+
+With one method, `chain` searches backward for callers up to the specified depth. With two, it finds paths from the first method to the second. The sample has one such path.
+
+```text
+Calls.entry → Calls.viaNarrow → Base.label
+                               via Narrow.label at bytecode offset 1
+```
+
+At offset `1`, `invokeinterface` names `Narrow.label`. The receiver's runtime type determines whether the call reaches `Base.label`.
+
+## MCP tool examples
+
+RustFlower exposes 22 tools over both transports. For a new session, call `current_workspaces` with `{}`. If `current` is `null`, create a workspace or reopen one with `switch_workspace`. Paths are local to the MCP server. Use absolute paths if its working directory differs from yours.
+
+### From a literal to its callers
+
+Pass the JSON in each row as arguments to the named tool. For the sample prompt, run the calls in order.
+
+| Task | MCP tool | Arguments |
+| --- | --- | --- |
+| Create a workspace | `create_workspace` | `{"name":"labels"}` |
+| Index the sample | `add_jar` | `{"path":"tests/data/search/dispatch.jar"}` |
+| Find matching constants | `search` | `{"query":{"kind":"strings","value":"bas"}}` |
+| Locate instructions using the full value | `search` | `{"query":{"kind":"string_references","value":"base"}}` |
+| Find exact method references | `search` | `{"query":{"kind":"method_references","symbol":"dispatch.Base.label()"}}` |
+| Include possible interface and inherited calls | `search` | `{"query":{"kind":"dispatch_references","symbol":"dispatch.Base.label()"}}` |
+| Find descendants, including subinterfaces | `search` | `{"query":{"kind":"subtypes","owner":"dispatch.Contract","include_interfaces":true}}` |
+| Inspect direct parents and declarations | `class_info` | `{"class":"dispatch.Inherited"}` |
+| Trace a path between two methods | `find_call_chains` | `{"from":{"symbol":"dispatch.Calls.entry"},"to":{"symbol":"dispatch.Base.label()"},"polymorphic":true,"max_depth":2}` |
+| Read the implementation | `method_source` | `{"method":{"symbol":"dispatch.Base.label()"}}` |
+| Check the interface call | `method_bytecode` | `{"method":{"symbol":"dispatch.Calls.viaNarrow"}}` |
+
+- **Inheritance.** Add `"direct":true` inside the `subtypes` query for one level. To walk upward, repeat `class_info` for each `parent` and each entry in `interfaces`. Use the declaring class for `method_source`.
+- **Call sites.** A reference hit identifies the calling method by `jar`, `entry`, `name` and `descriptor`. Check `pc` for the bytecode offset and `target` for the original operand. When `via_hierarchy` is `true`, the match depends on type resolution.
+- **Call paths.** Omit `from` to trace callers backward from `to`. Use `max_depth` to bound the number of calls per path. Check `truncated` before treating a result as complete.
+- **Source and instructions.** Check `isError` first, then read `structuredContent.source` or `structuredContent.instructions`. When definitions overlap, reuse the `jar` and `entry` from the same hit, including any nested `!/` separator.
+- **Large results.** Add `"scope":{"limit":10}` alongside `query` to return up to ten rows and the full hit count. For the next page, pass `next_offset` back as `scope.offset` with the same query and filters.
+
+<details>
+<summary>Workspace, class inspection and web route tools</summary>
+
+> Open the sample JARs, find the controller for GET /books/42, list the interceptors in order and show me the method body. Tell me which registrations depend on an active profile.
+
+| Question or action | Tool and arguments |
+| --- | --- |
+| Which workspace am I in? | `current_workspaces {}` |
+| Show recent workspaces | `list_workspaces {"limit":5}` |
+| Reopen the sample workspace | `switch_workspace {"name":"labels"}` |
+| Load the sample JARs recursively | `add_jar {"path":"tests/data/search"}` |
+| Which JARs and SHA-256 hashes did I load? | `list_jars {}` |
+| Recheck the loaded files for changes | `refresh_workspace {}` |
+| Show Spring request handlers | `list_routes {"framework":"spring","kind":"handler"}` |
+| What handles this request? | `match_url {"url":"/books/42","method":"GET"}` |
+| Find the class | `list_classes {"name":"BookController"}` |
+| Inspect modifiers, fields and parent types | `class_info {"class":"mvc.BookController"}` |
+| List declared methods and descriptors | `list_methods {"class_name":"mvc.BookController"}` |
+| Where is this interface used, including signatures? | `type_uses {"owner":"dispatch.Contract"}` |
+| Read the controller source | `get_class {"entry":"mvc/BookController.class"}` |
+| Decompile a class directly from a file | `decompile_class {"input":"tests/data/search/book-mvc.jar","class":"mvc.BookController"}` |
+| Read just the matching method | `method_source {"method":{"symbol":"mvc.BookController.get()"}}` |
+| Check the instructions | `method_bytecode {"method":{"symbol":"mvc.BookController.get()"}}` |
+| What does the method call? | `calls_from {"from":{"symbol":"mvc.BookController.get()"}}` |
+| Trace callers up to two hops away | `find_call_chains {"to":{"symbol":"dispatch.Base.label()"},"polymorphic":true,"max_depth":2}` |
+| Unload one input by its ID | `remove_jar {"jar":0}` |
+
+When a directory contains multiple applications, `match_url` groups results by application. Add `jar` to focus on one input.
+
+</details>
+
+### Export JARs from an agent
+
+Call `decompile_jars` with a single JAR or a directory. This tool works without a search workspace.
+
+```json
+{
+  "input": "tests/data/search",
+  "output_dir": "out/sources",
+  "skip_public_libraries": false
+}
+```
+
+Each JAR gets a new directory at its relative path, such as `out/sources/dispatch.jar/dispatch/Base.java`. An existing per-JAR output directory is reported as a failure for that input. Check `succeeded`, `partial`, `failed`, `skipped` and `scan_errors` before using the export.
+
+Set `skip_public_libraries` to `true` to skip archives confirmed public by the local SHA-1 cache. Add `"public_library_lookup":true` to query repositories for unknown hashes. Both switches default to off. Unconfirmed archives are still decompiled.
 
 ## Installation
 
@@ -83,41 +290,17 @@ For a local build, run `cargo build --release --locked --bin rustflower`. The ex
 
 Push a new version tag such as `v1.0.0` or `1.0.0` to run the [release workflow](.github/workflows/release.yml). It builds and tests all six archives before publishing them together. A tag such as `v1.1.0-rc.1` creates a pre-release and leaves the stable download links unchanged. Release binaries report the tag version without its optional `v` prefix.
 
-## Quick start
-
-To write source files to disk, replace `app.jar` with your input and choose a fresh output directory.
-
-```sh
-rustflower --folder app.jar out
-```
-
-To explore code without exporting it, start a named workspace from the repository root. This example uses the included [dispatch.jar](tests/data/search/dispatch.jar).
-
-```sh
-rustflower cli --workspace demo
-```
-
-At the `RustFlower [demo]>` prompt, run the following commands.
-
-```text
-add tests/data/search/dispatch.jar
-method-refs dispatch.Base.label()
-dispatch-refs dispatch.Base.label()
-chain dispatch.Calls.entry dispatch.Base.label --polymorphic
-method-source dispatch.Base.label
-method-bytecode dispatch.Base.label
-```
-
-**Why does the same method have one exact match and four possible callers?** Only `viaBase` names `Base.label` in its bytecode. Calls through `Contract`, `Narrow` and `Inherited` can also reach that implementation. The chain query finds this two-call path in the [fixture](tests/data/search/DispatchFixture.java).
-
-```text
-Calls.entry → Calls.viaNarrow → Base.label
-                               via Narrow.label at bytecode offset 1
-```
-
-The last hop depends on the receiver's runtime type. Use `method-bytecode dispatch.Calls.viaNarrow` to see the original interface call.
-
 ## Benchmarks
+
+### Indexing and search latency
+
+Loading and indexing took **100.5 ms** for the six public JARs and **721.0 ms** for a separate local set of 241 JARs containing 77,079 class entries. The server used 24 indexing workers. Each search requested ten results over stdio. Repeated timings use 100 calls per query per run.
+
+| Query | 6 JARs first | 6 JARs repeated | 241 JARs first | 241 JARs repeated |
+| --- | ---: | ---: | ---: | ---: |
+| Subtypes of `java.lang.Object` | 2.22 ms | 0.30 ms | 25.27 ms | 1.94 ms |
+| Calls to `java.lang.String.length()` | 0.38 ms | 0.19 ms | 1.95 ms | 0.38 ms |
+| Strings containing `java.lang` | 0.87 ms | 0.20 ms | 4.25 ms | 0.90 ms |
 
 ### Single-JAR decompilation
 
@@ -182,113 +365,16 @@ These measurements use fresh search workspaces, separate from the export tests. 
 | After 303 searches | 24.6 | 6.4 | 111.9 | 38.2 |
 | After switching to an empty workspace | 16.4 | 4.4 | 27.7 | 15.5 |
 
-<details>
-<summary>Indexing and search latency</summary>
-
-Loading and indexing took **100.5 ms** for the six public JARs and **721.0 ms** for a separate local set of 241 JARs containing 77,079 class entries. The server used 24 indexing workers. Each search requested ten results over stdio. Repeated timings use 100 calls per query per run.
-
-| Query | 6 JARs first | 6 JARs repeated | 241 JARs first | 241 JARs repeated |
-| --- | ---: | ---: | ---: | ---: |
-| Subtypes of `java.lang.Object` | 2.22 ms | 0.30 ms | 25.27 ms | 1.94 ms |
-| Calls to `java.lang.String.length()` | 0.38 ms | 0.19 ms | 1.95 ms | 0.38 ms |
-| Strings containing `java.lang` | 0.87 ms | 0.20 ms | 4.25 ms | 0.90 ms |
-
-</details>
-
 See the [measurement method and input hashes](docs/benchmarks/README.md), [72 single-JAR runs](docs/benchmarks/single-jar.csv) and [MCP samples](docs/benchmarks/mcp.csv).
-
-## Agents
-
-RustFlower exposes the same workspace through 22 MCP tools. Pick one transport.
-
-### Stdio
-
-Let the client launch the server. With `rustflower` on its `PATH`, use the command for [Codex](https://developers.openai.com/codex/mcp/) or [Claude Code](https://code.claude.com/docs/en/mcp).
-
-```sh
-# Codex
-codex mcp add rustflower -- rustflower --mcp
-
-# Claude Code
-claude mcp add --transport stdio rustflower -- rustflower --mcp
-```
-
-For clients that use `mcpServers`, the equivalent configuration is shown below. Use the full executable path if the client cannot find `rustflower`.
-
-```json
-{
-  "mcpServers": {
-    "rustflower": {
-      "command": "rustflower",
-      "args": ["--mcp"]
-    }
-  }
-}
-```
-
-### Streamable HTTP
-
-```sh
-rustflower --mcp http --host 127.0.0.1 --port 8765
-```
-
-Connect to `http://127.0.0.1:8765/mcp`. Clients connected to one server share the active workspace. Switching workspaces affects all of them.
-
-### What to ask
-
-> Open the sample JARs, find the controller for GET /books/42, list the interceptors in order and show me the method body. Tell me which registrations depend on an active profile.
-
-Paths are local to the **server**. For the examples below, start it in the repository root or supply absolute paths. Both transports accept `--workspace NAME`. Without it, create a workspace or reopen one before running indexed queries.
-
-| Question or action | Tool and arguments |
-| --- | --- |
-| Which workspace am I in? | `current_workspaces {}` |
-| Show recent workspaces | `list_workspaces {"limit":5}` |
-| Create a new workspace | `create_workspace {"name":"books"}` |
-| Reopen an existing workspace | `switch_workspace {"name":"books"}` |
-| Load the sample JARs recursively | `add_jar {"path":"tests/data/search"}` |
-| Which JARs and SHA-256 hashes did I load? | `list_jars {}` |
-| Recheck the loaded files for changes | `refresh_workspace {}` |
-| Show Spring request handlers | `list_routes {"framework":"spring","kind":"handler"}` |
-| What handles this request? | `match_url {"url":"/books/42","method":"GET"}` |
-| Find the class | `list_classes {"name":"BookController"}` |
-| Inspect modifiers, fields and parent types | `class_info {"class":"mvc.BookController"}` |
-| List declared methods and descriptors | `list_methods {"class_name":"mvc.BookController"}` |
-| Where is this interface used, including signatures? | `type_uses {"owner":"dispatch.Contract"}` |
-| Read the controller source | `get_class {"entry":"mvc/BookController.class"}` |
-| Decompile a class directly from a file | `decompile_class {"input":"tests/data/search/book-mvc.jar","class":"mvc.BookController"}` |
-| Read just the matching method | `method_source {"method":{"symbol":"mvc.BookController.get()"}}` |
-| Check the instructions | `method_bytecode {"method":{"symbol":"mvc.BookController.get()"}}` |
-| What does the method call? | `calls_from {"from":{"symbol":"mvc.BookController.get()"}}` |
-| Who can call an inherited implementation? | `search {"query":{"kind":"dispatch_references","symbol":"dispatch.Base.label()"}}` |
-| Trace callers up to two hops away | `find_call_chains {"to":{"symbol":"dispatch.Base.label()"},"polymorphic":true,"max_depth":2}` |
-| Unload one input by its ID | `remove_jar {"jar":0}` |
-
-When a directory contains multiple applications, `match_url` groups results by application. Add `jar` to focus on one input.
-
-For decompilation, check `isError` first. Read source directly from `structuredContent.source` and instructions from `structuredContent.instructions`. For duplicate classes, pass the `jar` and `entry` from the same search hit. Keep the `!/` separator in nested JAR paths. For paged searches, pass `next_offset` back as `scope.offset` with the same query and filters.
-
-### Export JARs from an agent
-
-Call `decompile_jars` with a single JAR or a directory. This tool works without a search workspace.
-
-```json
-{
-  "input": "tests/data/search",
-  "output_dir": "out/sources",
-  "skip_public_libraries": false
-}
-```
-
-Each JAR gets a new directory at its relative path, such as `out/sources/dispatch.jar/dispatch/Base.java`. An existing per-JAR output directory is reported as a failure for that input. Check `succeeded`, `partial`, `failed`, `skipped` and `scan_errors` before using the export.
-
-Set `skip_public_libraries` to `true` to skip archives confirmed public by the local SHA-1 cache. Add `"public_library_lookup":true` to query repositories for unknown hashes. Both switches default to off. Unconfirmed archives are still decompiled.
 
 ## Terminal
 
 ### Export source
 
+Choose an input and a fresh output directory.
+
 ```sh
+rustflower --folder app.jar out
 rustflower --folder Example.class out/class
 rustflower --thread-count=1 --folder app.jar out/app
 rustflower --packaged-apps --folder service.jar out/service
@@ -311,13 +397,14 @@ Run `rustflower cli` to select a workspace with the arrow keys or type a name. T
 | Inspect modifiers, fields and methods | `class-info dispatch.Base` · `methods dispatch.Base` |
 | Decompile a class | `source dispatch.Base` |
 | Find a string, then its exact uses | `strings bas` · `string-refs base` |
+| Find exact or possible callers | `method-refs dispatch.Base.label()` · `dispatch-refs dispatch.Base.label()` |
 | Find subclasses and implementations | `subtypes dispatch.Contract` |
 | Include uses in signatures and annotations | `type-uses dispatch.Contract` |
 | List outgoing calls | `calls-from dispatch.Calls.entry` |
 | Trace all callers within two hops | `chain dispatch.Base.label --polymorphic --max-depth 2` |
 | Show help for one command | `help chain` |
 
-Method queries accept `java.lang.String.length` for every overload, `java.lang.String.length()` for the no-argument form and `java/lang/String.length()I` for the full JVM descriptor. Use `--jar` to select one input when class names collide.
+Use `--jar` to restrict the results to one input when class names collide. Hierarchy searches still use all loaded inputs to resolve types.
 
 ## Web route extraction
 
