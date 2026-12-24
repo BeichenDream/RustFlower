@@ -1,0 +1,2 @@
+# keep LF line endings in the working copy (test data is compared byte by byte)
+* text=auto eol=lf

@@ -1,0 +1,358 @@
+//! Port of `MethodProcessor.codeToJava`: the decompilation pipeline of a single method.
+
+use std::sync::Arc;
+
+use crate::api::plugin::{self, JavaPassLocation, LanguageSpec, PassContext};
+use crate::code::cfg::control_flow_graph::ControlFlowGraph;
+use crate::code::code_constants::CLINIT_NAME;
+use crate::error::{DecompError, Result};
+use crate::fernflower::cancellation::check_canceled;
+use crate::fernflower::collectors::counter_container::VAR_COUNTER;
+use crate::fernflower::decompiler_context;
+use crate::fernflower::extern_::logger::Severity;
+use crate::fernflower::extern_::preferences as prefs;
+use crate::ir::ctx::Ctx;
+use crate::ir::{StatId, VarProcId};
+use crate::modules::code::{dead_code_helper, exception_deobfuscator};
+use crate::modules::decompiler::decompose::dom_helper;
+use crate::modules::decompiler::expr_processor::{self, ExprProcessor};
+use crate::modules::decompiler::finally_processor::FinallyProcessor;
+use crate::modules::decompiler::pp_and_mm_helper::{self, PPandMMHelper};
+use crate::modules::decompiler::vars::{var_definition_helper, var_versions_processor};
+use crate::modules::decompiler::{
+  assert_processor, clear_struct_helper, concatenation_helper, eliminate_loops_helper, exit_helper, generics_processor, if_helper, if_pattern_match_processor,
+  inline_single_block_helper, intersection_cast_processor, label_helper, loop_extract_helper, merge_helper, secondary_functions_helper, sequence_helper,
+  stack_vars_processor, switch_expression_helper, switch_helper, switch_pattern_match_processor, synchronized_helper, try_helper,
+};
+use crate::structs::gen::descriptor::MethodDescriptor;
+use crate::structs::struct_class::{StructClass, StructMethod};
+
+fn root_flags(ctx: &Ctx, root: StatId) -> Result<(bool, bool, bool)> {
+  let r = ctx.s(root)?.as_root().ok_or_else(|| DecompError::class_cast("not a RootStatement"))?;
+  Ok((r.has_loops, r.has_switch, r.has_try_catch))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_passes_opt(
+  ctx: &mut Ctx,
+  location: JavaPassLocation,
+  root: Option<StatId>,
+  graph: &mut ControlFlowGraph,
+  mt: &Arc<StructMethod>,
+  cl: &Arc<StructClass>,
+  vp: VarProcId,
+  md: &MethodDescriptor,
+) -> Result<(bool, Option<StatId>)> {
+  let mut pctx = PassContext { root, graph: Some(graph), mt: mt.clone(), cl: cl.clone(), var_proc: vp, md: md.clone() };
+  let res = plugin::run_passes(ctx, location, &mut pctx)?;
+  Ok((res, pctx.root))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_passes(
+  ctx: &mut Ctx,
+  location: JavaPassLocation,
+  root: &mut StatId,
+  graph: &mut ControlFlowGraph,
+  mt: &Arc<StructMethod>,
+  cl: &Arc<StructClass>,
+  vp: VarProcId,
+  md: &MethodDescriptor,
+) -> Result<bool> {
+  let (res, r) = run_passes_opt(ctx, location, Some(*root), graph, mt, cl, vp, md)?;
+  if let Some(r) = r {
+    *root = r;
+  }
+  Ok(res)
+}
+
+/// `MethodProcessor.codeToJava(cl, mt, md, varProc, spec)`
+pub fn code_to_java(ctx: &mut Ctx, cl: &Arc<StructClass>, mt: &Arc<StructMethod>, md: &MethodDescriptor, vp: VarProcId, spec: Option<&LanguageSpec>) -> Result<StatId> {
+  check_canceled()?;
+
+  let is_initializer = mt.name == CLINIT_NAME; // for now static initializer only
+
+  let seq = mt.get_instruction_sequence(cl.pool())?.ok_or_else(|| DecompError::null("method without code"))?;
+  let mut graph = ControlFlowGraph::new(&mut ctx.arena, &seq)?;
+
+  ctx.counter_mut()?.set_counter(VAR_COUNTER, mt.local_variables);
+
+  dead_code_helper::remove_dead_blocks(&mut ctx.arena, &mut graph)?;
+
+  if mt.bytecode_version.has_jsr() || decompiler_context::get_option(prefs::FORCE_JSR_INLINE) {
+    graph.inline_jsr(&mut ctx.arena, cl, mt)?;
+  }
+
+  // TODO: move to the start, before jsr inlining
+  dead_code_helper::connect_dummy_exit_block(&mut ctx.arena, &graph)?;
+
+  dead_code_helper::remove_gotos(&mut ctx.arena, &mut graph)?;
+
+  if let Some(spec) = spec {
+    {
+      let mut pctx = PassContext { root: None, graph: Some(&mut graph), mt: mt.clone(), cl: cl.clone(), var_proc: vp, md: md.clone() };
+      spec.cfg_pass.run(ctx, &mut pctx)?;
+    }
+
+    let parser = spec.graph_parser.clone().ok_or_else(|| DecompError::null("language spec without graph parser"))?;
+    let root = parser.create_statement(ctx, &mut graph, mt)?;
+
+    let mut pctx = PassContext { root: Some(root), graph: Some(&mut graph), mt: mt.clone(), cl: cl.clone(), var_proc: vp, md: md.clone() };
+    spec.pass.run(ctx, &mut pctx)?;
+
+    return pctx.root();
+  }
+
+  run_passes_opt(ctx, JavaPassLocation::CfgConstruction, None, &mut graph, mt, cl, vp, md)?;
+
+  exception_deobfuscator::remove_circular_ranges(&mut ctx.arena, &mut graph)?;
+
+  exception_deobfuscator::restore_pop_ranges(&mut ctx.arena, &mut graph)?;
+
+  if decompiler_context::get_option(prefs::REMOVE_EMPTY_RANGES) {
+    exception_deobfuscator::remove_empty_ranges(&mut ctx.arena, &mut graph)?;
+  }
+
+  if decompiler_context::get_option(prefs::ENSURE_SYNCHRONIZED_MONITOR) {
+    // special case: search for 'synchronized' ranges w/o monitorexit instruction (as generated by Kotlin and Scala)
+    dead_code_helper::extend_synchronized_range_to_monitorexit(&mut ctx.arena, &mut graph)?;
+  }
+
+  if decompiler_context::get_option(prefs::INCORPORATE_RETURNS) {
+    // special case: single return instruction outside of a protected range
+    dead_code_helper::incorporate_value_returns(&mut ctx.arena, &mut graph)?;
+  }
+
+  //		ExceptionDeobfuscator.restorePopRanges(graph);
+  exception_deobfuscator::insert_empty_exception_handler_blocks(&mut ctx.arena, &mut graph)?;
+
+  dead_code_helper::merge_basic_blocks(&mut ctx.arena, &mut graph)?;
+
+  if exception_deobfuscator::has_obfuscated_exceptions(&ctx.arena, &graph)? {
+    if !exception_deobfuscator::handle_multiple_entry_exception_ranges(&mut ctx.arena, &mut graph)? {
+      decompiler_context::log("Found multiple entry exception ranges which could not be splitted", Severity::Warn);
+      graph.add_comment("$VF: Could not handle exception ranges with multiple entries");
+      graph.add_error_comment = true;
+    }
+
+    exception_deobfuscator::insert_dummy_exception_handler_blocks(&mut ctx.arena, &mut graph, mt.bytecode_version, cl.pool())?;
+  }
+
+  run_passes_opt(ctx, JavaPassLocation::CfgPreStatement, None, &mut graph, mt, cl, vp, md)?;
+
+  let mut root = dom_helper::parse_graph(ctx, &graph, mt, 0)?;
+
+  let md_id = ctx.arena.add_md(md.clone());
+  let mut f_proc = FinallyProcessor::new(md_id, vp);
+  let mut finally_processed = 0;
+
+  while f_proc.iterate_graph(ctx, cl, mt, root, &mut graph)? {
+    check_canceled()?;
+    finally_processed += 1;
+    let old_root = root;
+
+    root = dom_helper::parse_graph(ctx, &graph, mt, finally_processed)?;
+    dom_helper::root_add_root_comments(ctx, root, old_root)?;
+  }
+
+  // In rare cases, the final round of finally processing can reveal another synchronized statement. Try to parse it now.
+  dom_helper::build_synchronized(ctx, root)?;
+
+  // remove synchronized exception handler
+  // not until now because of comparison between synchronized statements in the finally cycle
+  dom_helper::remove_synchronized_handler(ctx, root)?;
+
+  ctx.root_build_content_flags(root)?;
+
+  //		LabelHelper.lowContinueLabels(root, new HashSet<StatEdge>());
+
+  sequence_helper::condense_sequences(ctx, root)?;
+
+  clear_struct_helper::clear_statements(ctx, root)?;
+
+  // Put exprents in statements
+  let proc = ExprProcessor::new(md_id, vp);
+  proc.process_statement(ctx, root, cl)?;
+
+  sequence_helper::condense_sequences(ctx, root)?;
+
+  // Process and simplify variables on the stack
+  loop {
+    check_canceled()?;
+    stack_vars_processor::simplify_stack_vars(ctx, root, mt, cl)?;
+
+    var_versions_processor::set_var_versions(ctx, root, vp)?;
+    if !PPandMMHelper::new(vp).find_pp_and_mm(ctx, root)? {
+      break;
+    }
+  }
+
+  // Inline ppi/mmi that we may have missed
+  pp_and_mm_helper::inline_ppi_and_mmi_if(ctx, root)?;
+
+  // Process invokedynamic string concat
+  if cl.get_version().has_indy_string_concat() {
+    concatenation_helper::simplify_string_concat(ctx, root)?;
+  }
+
+  assert_processor::build_assertions(ctx, root)?;
+
+  // Plugin passes to run before the main decompilation loop
+  run_passes(ctx, JavaPassLocation::BeforeMain, &mut root, &mut graph, mt, cl, vp, md)?;
+
+  // Main loop
+  loop {
+    check_canceled()?;
+    label_helper::clean_up_edges(ctx, root)?;
+
+    if root_flags(ctx, root)?.0 {
+      // Merge loop
+      loop {
+        check_canceled()?;
+        if eliminate_loops_helper::eliminate_loops(ctx, root, cl)? {
+          continue;
+        }
+
+        merge_helper::enhance_loops(ctx, root)?;
+
+        if loop_extract_helper::extract_loops(ctx, root)? {
+          continue;
+        }
+
+        // Plugin passes to run inside the merge loop
+        if run_passes(ctx, JavaPassLocation::InLoopDecomp, &mut root, &mut graph, mt, cl, vp, md)? {
+          continue;
+        }
+
+        if !if_helper::merge_all_ifs(ctx, root)? {
+          break;
+        }
+        // Continues with merge loop
+      }
+    }
+
+    stack_vars_processor::simplify_stack_vars(ctx, root, mt, cl)?;
+
+    var_versions_processor::set_var_versions(ctx, root, vp)?;
+
+    label_helper::identify_labels(ctx, root)?;
+
+    // Apply post processing transformations
+    if secondary_functions_helper::identify_secondary_functions(ctx, root, vp)? {
+      continue;
+    }
+
+    if intersection_cast_processor::make_intersection_casts(ctx, root)? {
+      continue;
+    }
+
+    if decompiler_context::get_option(prefs::PATTERN_MATCHING) && cl.get_version().has_if_pattern_matching() && if_pattern_match_processor::match_instanceof(ctx, root)? {
+      continue;
+    }
+
+    if root_flags(ctx, root)?.1 {
+      let mut changed = false;
+      if switch_pattern_match_processor::has_pattern_match(ctx, root)? && switch_pattern_match_processor::process_pattern_matching(ctx, root)? {
+        changed = true;
+      }
+
+      if switch_expression_helper::has_switch_expressions(ctx, root)? && switch_expression_helper::process_switch_expressions(ctx, root)? {
+        changed = true;
+      }
+
+      if changed {
+        continue;
+      }
+    }
+
+    if root_flags(ctx, root)?.2 && try_helper::enhance_try_stats(ctx, root, cl)? {
+      continue;
+    }
+
+    if inline_single_block_helper::inline_single_blocks(ctx, root)? {
+      continue;
+    }
+
+    // this has to be done last so it does not screw up the formation of for loops
+    if root_flags(ctx, root)?.0 && merge_helper::make_do_while_loops(ctx, root)? {
+      continue;
+    }
+
+    if root_flags(ctx, root)?.0 && merge_helper::condense_infinite_loops_with_return(ctx, root)? {
+      continue;
+    }
+
+    // Apply main loop plugin passes
+    if run_passes(ctx, JavaPassLocation::MainLoop, &mut root, &mut graph, mt, cl, vp, md)? {
+      continue;
+    }
+
+    // initializer may have at most one return point, so no transformation of method exits permitted
+    if !is_initializer && exit_helper::condense_exits(ctx, root)? {
+      continue;
+    }
+
+    // FIXME: !!
+    //if(EliminateLoopsHelper.eliminateLoops(root)) {
+    //  continue;
+    //}
+
+    break;
+  }
+
+  // this has to be done after all inlining is done so the case values do not get reverted
+  if root_flags(ctx, root)?.1 && switch_helper::simplify_switches(ctx, root, mt, root)? {
+    sequence_helper::condense_sequences(ctx, root)?; // remove empty blocks
+
+    // If we have simplified switches, try to make switch expressions
+    if switch_expression_helper::has_switch_expressions(ctx, root)? && switch_expression_helper::process_switch_expressions(ctx, root)? {
+      // Simplify stack vars to integrate and inline switch expressions
+      stack_vars_processor::simplify_stack_vars(ctx, root, mt, cl)?;
+
+      var_versions_processor::set_var_versions(ctx, root, vp)?;
+    }
+  }
+
+  // Makes constant returns the same type as the method descriptor
+  exit_helper::adjust_return_type(ctx, root, md)?;
+
+  // Remove returns that don't need to exist
+  exit_helper::remove_redundant_returns(ctx, root)?;
+
+  // Apply post processing transformations
+  secondary_functions_helper::identify_secondary_functions(ctx, root, vp)?;
+
+  // Improve synchronized monitor assignments
+  synchronized_helper::clean_synchronized_var(ctx, root)?;
+
+  synchronized_helper::insert_sink(ctx, root, vp, root)?;
+
+  // Apply plugin passes before setting variable definitions
+  run_passes(ctx, JavaPassLocation::AfterMain, &mut root, &mut graph, mt, cl, vp, md)?;
+
+  var_definition_helper::set_var_definitions(ctx, vp, root)?;
+
+  // Make sure to update assignments after setting the var definitions!
+  secondary_functions_helper::update_assignments(ctx, root)?;
+
+  // Hide empty default edges caused by switch statement processing
+  if root_flags(ctx, root)?.1 {
+    label_helper::hide_default_switch_edges(ctx, root)?;
+  }
+
+  generics_processor::qualify_chains(ctx, root)?;
+
+  expr_processor::canonicalize_casts(ctx, root)?;
+
+  // Apply plugin passes after setting variable definitions
+  run_passes(ctx, JavaPassLocation::AtEnd, &mut root, &mut graph, mt, cl, vp, md)?;
+
+  // must be the last invocation, because it makes the statement structure inconsistent
+  // FIXME: new edge type needed
+  label_helper::replace_continue_with_break(ctx, root)?;
+
+  // Mark oddities in the decompiled code (left behind monitors, <unknown> variables, etc.)
+  expr_processor::mark_expr_oddities(ctx, root)?;
+
+  Ok(root)
+}

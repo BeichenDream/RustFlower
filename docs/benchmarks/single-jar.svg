@@ -1,0 +1,426 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="806.4pt" height="367.2pt" viewBox="0 0 806.4 367.2" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>RustFlower and Vineflower on six individual JARs</title>
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:title>RustFlower and Vineflower on six individual JARs</dc:title>
+    <dc:description>Median time and peak working set on Windows with 24 decompiler workers. Each process receives one input.</dc:description>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.9, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 367.2
+L 806.4 367.2
+L 806.4 0
+L 0 0
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 537.84 23.76
+L 551.52 23.76
+L 551.52 34.56
+L 537.84 34.56
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #bd481b"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 668.16 23.76
+L 681.84 23.76
+L 681.84 34.56
+L 668.16 34.56
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #4a6683"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 0 60.48
+L 806.4 60.48
+L 806.4 86.4
+L 0 86.4
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #edf2f7"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 178.56 97.2
+L 203.447818 97.2
+L 203.447818 105.84
+L 178.56 105.84
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #bd481b"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 489.6 97.2
+L 493.774365 97.2
+L 493.774365 105.84
+L 489.6 105.84
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #bd481b"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 178.56 113.04
+L 343.056498 113.04
+L 343.056498 121.68
+L 178.56 121.68
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #4a6683"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 489.6 113.04
+L 709.92 113.04
+L 709.92 121.68
+L 489.6 121.68
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #4a6683"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 17.28 132.12
+L 789.12 132.12
+L 789.12 132.84
+L 17.28 132.84
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #e4ebf1"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 178.56 143.28
+L 188.344507 143.28
+L 188.344507 151.92
+L 178.56 151.92
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #bd481b"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 489.6 143.28
+L 492.639147 143.28
+L 492.639147 151.92
+L 489.6 151.92
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #bd481b"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 178.56 159.12
+L 273.072609 159.12
+L 273.072609 167.76
+L 178.56 167.76
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #4a6683"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 489.6 159.12
+L 571.724901 159.12
+L 571.724901 167.76
+L 489.6 167.76
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #4a6683"/>
+   </g>
+   <g id="patch_14">
+    <path d="M 17.28 178.2
+L 789.12 178.2
+L 789.12 178.92
+L 17.28 178.92
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #e4ebf1"/>
+   </g>
+   <g id="patch_15">
+    <path d="M 178.56 189.36
+L 186.917009 189.36
+L 186.917009 198
+L 178.56 198
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #bd481b"/>
+   </g>
+   <g id="patch_16">
+    <path d="M 489.6 189.36
+L 491.851027 189.36
+L 491.851027 198
+L 489.6 198
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #bd481b"/>
+   </g>
+   <g id="patch_17">
+    <path d="M 178.56 205.2
+L 254.214294 205.2
+L 254.214294 213.84
+L 178.56 213.84
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #4a6683"/>
+   </g>
+   <g id="patch_18">
+    <path d="M 489.6 205.2
+L 558.699123 205.2
+L 558.699123 213.84
+L 489.6 213.84
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #4a6683"/>
+   </g>
+   <g id="patch_19">
+    <path d="M 17.28 224.28
+L 789.12 224.28
+L 789.12 225
+L 17.28 225
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #e4ebf1"/>
+   </g>
+   <g id="patch_20">
+    <path d="M 178.56 235.44
+L 195.221762 235.44
+L 195.221762 244.08
+L 178.56 244.08
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #bd481b"/>
+   </g>
+   <g id="patch_21">
+    <path d="M 489.6 235.44
+L 493.464394 235.44
+L 493.464394 244.08
+L 489.6 244.08
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #bd481b"/>
+   </g>
+   <g id="patch_22">
+    <path d="M 178.56 251.28
+L 398.88 251.28
+L 398.88 259.92
+L 178.56 259.92
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #4a6683"/>
+   </g>
+   <g id="patch_23">
+    <path d="M 489.6 251.28
+L 645.124522 251.28
+L 645.124522 259.92
+L 489.6 259.92
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #4a6683"/>
+   </g>
+   <g id="patch_24">
+    <path d="M 17.28 270.36
+L 789.12 270.36
+L 789.12 271.08
+L 17.28 271.08
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #e4ebf1"/>
+   </g>
+   <g id="patch_25">
+    <path d="M 178.56 281.52
+L 187.221831 281.52
+L 187.221831 290.16
+L 178.56 290.16
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #bd481b"/>
+   </g>
+   <g id="patch_26">
+    <path d="M 489.6 281.52
+L 491.808749 281.52
+L 491.808749 290.16
+L 489.6 290.16
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #bd481b"/>
+   </g>
+   <g id="patch_27">
+    <path d="M 178.56 297.36
+L 261.896732 297.36
+L 261.896732 306
+L 178.56 306
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #4a6683"/>
+   </g>
+   <g id="patch_28">
+    <path d="M 489.6 297.36
+L 560.278771 297.36
+L 560.278771 306
+L 489.6 306
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #4a6683"/>
+   </g>
+   <g id="patch_29">
+    <path d="M 17.28 316.44
+L 789.12 316.44
+L 789.12 317.16
+L 17.28 317.16
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #e4ebf1"/>
+   </g>
+   <g id="patch_30">
+    <path d="M 178.56 327.6
+L 197.316228 327.6
+L 197.316228 336.24
+L 178.56 336.24
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #bd481b"/>
+   </g>
+   <g id="patch_31">
+    <path d="M 489.6 327.6
+L 492.657359 327.6
+L 492.657359 336.24
+L 489.6 336.24
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #bd481b"/>
+   </g>
+   <g id="patch_32">
+    <path d="M 178.56 343.44
+L 343.411472 343.44
+L 343.411472 352.08
+L 178.56 352.08
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #4a6683"/>
+   </g>
+   <g id="patch_33">
+    <path d="M 489.6 343.44
+L 648.213597 343.44
+L 648.213597 352.08
+L 489.6 352.08
+z
+" clip-path="url(#pd6932f4a8f)" style="fill: #4a6683"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 700; font-size: 17.8px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="18.72" y="27.882156" transform="rotate(-0 18.72 27.882156)">Single-JAR decompilation</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 11.5px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #506176" x="19.44" y="47.093281" transform="rotate(-0 19.44 47.093281)">24 workers   /   median of three fresh processes per engine</text>
+   </g>
+   <g id="text_3">
+    <text style="font-weight: 700; font-size: 12px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="559.44" y="32.11125" transform="rotate(-0 559.44 32.11125)">RustFlower</text>
+   </g>
+   <g id="text_4">
+    <text style="font-weight: 700; font-size: 12px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="689.76" y="32.11125" transform="rotate(-0 689.76 32.11125)">Vineflower</text>
+   </g>
+   <g id="text_5">
+    <text style="font-weight: 700; font-size: 11.8px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="19.44" y="76.696062" transform="rotate(-0 19.44 76.696062)">Input</text>
+   </g>
+   <g id="text_6">
+    <text style="font-weight: 700; font-size: 11.8px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="178.56" y="76.696062" transform="rotate(-0 178.56 76.696062)">Wall time (seconds)</text>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 700; font-size: 11.8px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="489.6" y="76.649969" transform="rotate(-0 489.6 76.649969)">Peak working set (MiB)</text>
+   </g>
+   <g id="text_8">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="19.44" y="106.298844" transform="rotate(-0 19.44 106.298844)">Commons Math</text>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 10.5px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #506176" x="19.44" y="121.697344" transform="rotate(-0 19.44 121.697344)">1,001 classes</text>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="209.927818" y="104.665687" transform="rotate(-0 209.927818 104.665687)">1.159</text>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="500.254365" y="104.665687" transform="rotate(-0 500.254365 104.665687)">160.4</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="349.536498" y="120.505688" transform="rotate(-0 349.536498 120.505688)">7.659</text>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="716.4" y="120.505688" transform="rotate(-0 716.4 120.505688)">8,468.2</text>
+   </g>
+   <g id="text_14">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="19.44" y="152.378844" transform="rotate(-0 19.44 152.378844)">Guava</text>
+   </g>
+   <g id="text_15">
+    <text style="font-size: 10.5px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #506176" x="19.44" y="167.777344" transform="rotate(-0 19.44 167.777344)">1,968 classes</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="194.824507" y="150.745688" transform="rotate(-0 194.824507 150.745688)">0.456</text>
+   </g>
+   <g id="text_17">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="499.119147" y="150.745688" transform="rotate(-0 499.119147 150.745688)">116.8</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="279.552609" y="166.585688" transform="rotate(-0 279.552609 166.585688)">4.400</text>
+   </g>
+   <g id="text_19">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="578.204901" y="166.585688" transform="rotate(-0 578.204901 166.585688)">3,156.5</text>
+   </g>
+   <g id="text_20">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="19.44" y="198.458844" transform="rotate(-0 19.44 198.458844)">Jackson Databind</text>
+   </g>
+   <g id="text_21">
+    <text style="font-size: 10.5px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #506176" x="19.44" y="213.857344" transform="rotate(-0 19.44 213.857344)">624 classes</text>
+   </g>
+   <g id="text_22">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="193.397009" y="196.825688" transform="rotate(-0 193.397009 196.825688)">0.389</text>
+   </g>
+   <g id="text_23">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="498.331027" y="196.825688" transform="rotate(-0 498.331027 196.825688)">86.5</text>
+   </g>
+   <g id="text_24">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="260.694294" y="212.665687" transform="rotate(-0 260.694294 212.665687)">3.522</text>
+   </g>
+   <g id="text_25">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="565.179123" y="212.665687" transform="rotate(-0 565.179123 212.665687)">2,655.9</text>
+   </g>
+   <g id="text_26">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="19.44" y="244.538844" transform="rotate(-0 19.44 244.538844)">JD-GUI</text>
+   </g>
+   <g id="text_27">
+    <text style="font-size: 10.5px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #506176" x="19.44" y="259.937344" transform="rotate(-0 19.44 259.937344)">1,607 classes</text>
+   </g>
+   <g id="text_28">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="201.701762" y="242.905687" transform="rotate(-0 201.701762 242.905687)">0.776</text>
+   </g>
+   <g id="text_29">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="499.944394" y="242.905687" transform="rotate(-0 499.944394 242.905687)">148.5</text>
+   </g>
+   <g id="text_30">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="405.36" y="258.745687" transform="rotate(-0 405.36 258.745687)">10.258</text>
+   </g>
+   <g id="text_31">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="651.604522" y="258.745687" transform="rotate(-0 651.604522 258.745687)">5,977.7</text>
+   </g>
+   <g id="text_32">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="19.44" y="290.571578" transform="rotate(-0 19.44 290.571578)">Log4j Core</text>
+   </g>
+   <g id="text_33">
+    <text style="font-size: 10.5px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #506176" x="19.44" y="306.017344" transform="rotate(-0 19.44 306.017344)">1,127 classes</text>
+   </g>
+   <g id="text_34">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="193.701831" y="288.985687" transform="rotate(-0 193.701831 288.985687)">0.403</text>
+   </g>
+   <g id="text_35">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="498.288749" y="288.985687" transform="rotate(-0 498.288749 288.985687)">84.9</text>
+   </g>
+   <g id="text_36">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="268.376732" y="304.825688" transform="rotate(-0 268.376732 304.825688)">3.880</text>
+   </g>
+   <g id="text_37">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="566.758771" y="304.825688" transform="rotate(-0 566.758771 304.825688)">2,716.6</text>
+   </g>
+   <g id="text_38">
+    <text style="font-weight: 700; font-size: 12.1px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="19.44" y="336.698844" transform="rotate(-0 19.44 336.698844)">Lucene Core</text>
+   </g>
+   <g id="text_39">
+    <text style="font-size: 10.5px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #506176" x="19.44" y="352.097344" transform="rotate(-0 19.44 352.097344)">1,938 classes</text>
+   </g>
+   <g id="text_40">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="203.796228" y="335.065688" transform="rotate(-0 203.796228 335.065688)">0.873</text>
+   </g>
+   <g id="text_41">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="499.137359" y="335.065688" transform="rotate(-0 499.137359 335.065688)">117.5</text>
+   </g>
+   <g id="text_42">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="349.891472" y="350.905687" transform="rotate(-0 349.891472 350.905687)">7.675</text>
+   </g>
+   <g id="text_43">
+    <text style="font-size: 11.4px; font-family: 'DejaVu Sans', 'Arial', 'Liberation Sans', sans-serif; text-anchor: start; fill: #162538" x="654.693597" y="350.905687" transform="rotate(-0 654.693597 350.905687)">6,096.4</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pd6932f4a8f">
+   <rect x="0" y="0" width="806.4" height="367.2"/>
+  </clipPath>
+ </defs>
+</svg>

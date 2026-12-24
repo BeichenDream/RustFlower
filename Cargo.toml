@@ -1,0 +1,127 @@
+[package]
+name = "rustflower"
+version = "1.0.0"
+repository = "https://github.com/BeichenDream/RustFlower"
+edition = "2021"
+description = "RustFlower Java decompiler and JVM bytecode search with CLI and MCP support"
+license = "Apache-2.0"
+default-run = "rustflower"
+
+[lib]
+name = "rustflower"
+path = "src/lib.rs"
+
+[[bin]]
+name = "rustflower"
+path = "src/bin/rustflower.rs"
+
+[[bin]]
+name = "rustflower-search-bench"
+path = "src/bin/search_bench/main.rs"
+required-features = ["search-bench"]
+
+[features]
+default = ["search-cli", "search-mcp"]
+search-bench = ["search-bench-flat"]
+search-bench-flat = ["dep:dunce", "dep:heck", "dep:java-properties", "dep:memchr", "dep:memmap2", "dep:percent-encoding", "dep:rayon", "dep:roxmltree", "dep:serde", "dep:serde_yaml_ng", "dep:sha2", "dep:url", "dep:walkdir", "dep:winapi-util", "dep:zerocopy"]
+search-cli = ["search-bench-flat", "dep:anstream", "dep:clap", "dep:rustyline", "dep:shell-words", "dep:winsplit"]
+search-mcp = ["search-bench-flat", "dep:axum", "dep:rmcp", "dep:schemars", "dep:tokio"]
+
+[dependencies]
+zip = { version = "9", default-features = false, features = ["deflate"] }
+regex = "1"
+indexmap = "2"
+# Unicode 13.0: the character data of the Java 17 runtime Vineflower targets (the output escapes
+# characters that are unassigned for the runtime, so a newer Unicode version changes the output)
+unicode-general-category = "=0.4.0"
+cesu8 = "1.1"
+byteorder = "1.5"
+fixedbitset = "0.5"
+# inline storage of the small version sets of the SSA construction
+smallvec = { version = "1.16", features = ["union"] }
+# one pointer for shared slices of SSA versions, including their length in the allocation
+triomphe = { version = "0.1.17", default-features = false }
+# fast hashing for the hash maps and sets (the output never depends on their iteration order)
+foldhash = "0.2"
+# one pointer per (mostly empty) edge list of a statement
+thin-vec = "0.2"
+# shared strings of the constant pools (one pointer, compares with &str and String)
+arcstr = "1"
+# the member lookup tables of the classes (positions, no keys of their own)
+hashbrown = { version = "0.17", default-features = false, features = ["inline-more"] }
+# protobuf decoding of the Kotlin metadata (kotlin plugin)
+prost = "0.13"
+ecow = "0.3.1"
+# the blocks of the built-in Java runtime (the deflate implementation the zip crate uses)
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+# Stronger raw DEFLATE compression for the pack_runtime generator.
+zopfli = { version = "0.8", default-features = false, features = ["std"] }
+# packaged applications (Spring Boot jars, wars): the SHA-1 of the dependency jars is looked up in
+# public Maven repositories (HTTPS with rustls: no system TLS library), the answers are kept in a file
+# of the user's cache directory; compressed nested jars are inflated into a temporary directory
+sha1 = "0.10"
+sha2 = { version = "0.10", optional = true }
+ureq = { version = "2.12", default-features = false, features = ["tls", "proxy-from-env"] }
+serde_json = "1"
+# (deps.dev takes the SHA-1 in base64; the version ureq uses)
+base64 = "0.22"
+tempfile = "3"
+dirs = "5"
+dunce = { version = "1.0.5", optional = true }
+heck = { version = "0.5", optional = true }
+java-properties = { version = "2", optional = true }
+serde_yaml_ng = { version = "0.10", optional = true }
+memchr = { version = "2", optional = true }
+memmap2 = { version = "0.9", optional = true }
+percent-encoding = { version = "2", optional = true }
+url = { version = "2", optional = true }
+rayon = { version = "1", optional = true }
+roxmltree = { version = "0.20", optional = true }
+serde = { version = "1", features = ["derive", "rc"], optional = true }
+zerocopy = { version = "0.8", features = ["derive"], optional = true }
+anstream = { version = "1", optional = true }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"], optional = true }
+clap = { version = "4.6", default-features = false, features = ["std", "derive", "help", "usage", "error-context", "suggestions"], optional = true }
+rmcp = { version = "=3.5.1", default-features = false, features = ["server", "transport-io", "transport-streamable-http-server"], optional = true }
+rustyline = { version = "19", default-features = false, optional = true }
+schemars = { version = "1", optional = true }
+tokio = { version = "1", features = ["rt", "io-std", "net", "sync", "time"], optional = true }
+walkdir = { version = "2", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+winapi-util = { version = "0.1", optional = true }
+winsplit = { version = "0.1", optional = true }
+
+[target.'cfg(not(windows))'.dependencies]
+shell-words = { version = "1", optional = true }
+
+[profile.dev]
+# Java integer arithmetic wraps; all intentional wrapping uses wrapping_* helpers,
+# but keep overflow checks off so arithmetic can never abort the process.
+overflow-checks = false
+opt-level = 1
+
+[profile.release]
+overflow-checks = false
+opt-level = 3
+debug = 1
+panic = "unwind"
+
+# Size-focused code generation for the network stack and MCP schema generation.
+[profile.release.package]
+axum = { opt-level = "s" }
+axum-core = { opt-level = "s" }
+hyper = { opt-level = "s" }
+hyper-util = { opt-level = "s" }
+icu_normalizer = { opt-level = "s" }
+icu_properties = { opt-level = "s" }
+idna = { opt-level = "s" }
+rmcp = { opt-level = "s" }
+rustls = { opt-level = "s" }
+rustls-webpki = { opt-level = "s" }
+schemars = { opt-level = "s" }
+tokio = { opt-level = "s" }
+tokio-stream = { opt-level = "s" }
+tokio-util = { opt-level = "s" }
+tower = { opt-level = "s" }
+ureq = { opt-level = "s" }

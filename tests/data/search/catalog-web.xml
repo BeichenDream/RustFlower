@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:mvc="http://www.springframework.org/schema/mvc"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd
+                           http://www.springframework.org/schema/mvc https://www.springframework.org/schema/mvc/spring-mvc.xsd">
+  <mvc:interceptors>
+    <ref bean="shared"/>
+    <mvc:interceptor>
+      <mvc:mapping path="/books/**"/>
+      <mvc:mapping path="/shelf/**"/>
+      <mvc:exclude-mapping path="/books/index"/>
+      <mvc:exclude-mapping path="/shelf/skip"/>
+      <bean class="mvc.Late"/>
+    </mvc:interceptor>
+    <mvc:interceptor>
+      <mvc:mapping path="/books/42"/>
+      <ref bean="shared"/>
+    </mvc:interceptor>
+  </mvc:interceptors>
+
+  <import resource="mvc-shared.xml"/>
+
+  <bean id="mappedBooks" class="org.springframework.web.servlet.handler.MappedInterceptor">
+    <constructor-arg index="2" ref="bookDelegate"/>
+    <constructor-arg index="0">
+      <list><value>/books/**</value><value>/shelf/**</value></list>
+    </constructor-arg>
+    <constructor-arg index="1">
+      <array><value>/books/omit</value><value>/shelf/skip</value></array>
+    </constructor-arg>
+  </bean>
+  <mvc:interceptors>
+    <bean class="mvc.Alpha"/>
+  </mvc:interceptors>
+  <bean id="bookDelegate" class="mvc.Books"/>
+</beans>

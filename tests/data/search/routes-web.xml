@@ -1,0 +1,23 @@
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee" version="6.0">
+  <filter><filter-name>alpha</filter-name><filter-class>books.Alpha</filter-class></filter>
+  <filter><filter-name>zeta</filter-name><filter-class>books.Zeta</filter-class></filter>
+  <filter><filter-name>named</filter-name><filter-class>books.Named</filter-class></filter>
+  <filter><filter-name>forward</filter-name><filter-class>books.Forward</filter-class></filter>
+
+  <filter-mapping><filter-name>named</filter-name><servlet-name>mvc</servlet-name></filter-mapping>
+  <filter-mapping><filter-name>zeta</filter-name><url-pattern>/api/*</url-pattern></filter-mapping>
+  <filter-mapping><filter-name>alpha</filter-name><url-pattern>/*</url-pattern></filter-mapping>
+  <filter-mapping><filter-name>alpha</filter-name><servlet-name>mvc</servlet-name></filter-mapping>
+  <filter-mapping><filter-name>forward</filter-name><url-pattern>/*</url-pattern><dispatcher>FORWARD</dispatcher></filter-mapping>
+
+  <servlet><servlet-name>mvc</servlet-name><servlet-class>org.springframework.web.servlet.DispatcherServlet</servlet-class></servlet>
+  <servlet><servlet-name>book</servlet-name><servlet-class>books.BookServlet</servlet-class></servlet>
+  <servlet><servlet-name>pages</servlet-name><servlet-class>books.PageServlet</servlet-class></servlet>
+  <servlet><servlet-name>files</servlet-name><servlet-class>books.FileServlet</servlet-class></servlet>
+  <servlet><servlet-name>fallback</servlet-name><servlet-class>books.DefaultServlet</servlet-class></servlet>
+  <servlet-mapping><servlet-name>mvc</servlet-name><url-pattern>/api/*</url-pattern></servlet-mapping>
+  <servlet-mapping><servlet-name>book</servlet-name><url-pattern>/api/v1/books/fixed</url-pattern></servlet-mapping>
+  <servlet-mapping><servlet-name>pages</servlet-name><url-pattern>/api/pages/*</url-pattern></servlet-mapping>
+  <servlet-mapping><servlet-name>files</servlet-name><url-pattern>*.book</url-pattern></servlet-mapping>
+  <servlet-mapping><servlet-name>fallback</servlet-name><url-pattern>/</url-pattern></servlet-mapping>
+</web-app>
